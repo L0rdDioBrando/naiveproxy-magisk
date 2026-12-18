@@ -100,6 +100,8 @@ jobs:
 
           cd ..
 
+          cp module/bin/naive dist/naive-arm64
+
           cd dist
           sha256sum * > SHA256SUMS.txt
 
