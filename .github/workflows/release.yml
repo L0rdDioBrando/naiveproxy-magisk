@@ -110,7 +110,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
         run: |
-          RELEASE_TAG="${GITHUB_REF_NAME}"
+          RELEASE_TAG="${{ inputs.release_tag || github.ref_name }}"
 
           gh release create "$RELEASE_TAG" \
             dist/* \
