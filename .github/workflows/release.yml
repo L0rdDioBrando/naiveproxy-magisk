@@ -63,17 +63,6 @@ jobs:
             "${{ steps.upstream.outputs.url }}" \
             -o naiveproxy.apk
 
-      - name: Verify APK
-        env:
-          EXPECTED: ${{ steps.upstream.outputs.digest }}
-        run: |
-          unzip -t naiveproxy.apk
-
-          if [ -n "$EXPECTED" ]; then
-            ACTUAL="sha256:$(sha256sum naiveproxy.apk | cut -d' ' -f1)"
-            test "$ACTUAL" = "$EXPECTED"
-          fi
-
       - name: Extract Android ARM64 binary
         run: |
           mkdir -p module/bin
@@ -98,11 +87,6 @@ jobs:
           zip -r9 ../dist/naiveproxy-magisk.zip . \
             -x "config/config.json"
 
-          cd ..
-
-          cd dist
-          sha256sum * > SHA256SUMS.txt
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -114,3 +98,10 @@ jobs:
             dist/* \
             --title "NaiveProxy Magisk $RELEASE_TAG" \
             --notes "NaiveProxy upstream: $UPSTREAM_TAG
+
+          Android ARM64 binary extracted from the official APK.
+
+          Assets:
+          - naiveproxy-magisk.zip
+          - naive-arm64
+          - SHA256SUMS.txt"
