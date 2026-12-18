@@ -28,7 +28,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip zip binutils
 
-      - name: Release
+      - name: Get latest NaiveProxy release
         id: upstream
         run: |
           RELEASE=$(curl -fsSL \
@@ -110,9 +110,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
         run: |
-          RELEASE_TAG="${{ inputs.release_tag || github.ref_name }}"
+          RELEASE_TAG="${GITHUB_REF_NAME}"
 
           gh release create "$RELEASE_TAG" \
             dist/* \
             --title "NaiveProxy Magisk $RELEASE_TAG" \
             --notes "NaiveProxy upstream: $UPSTREAM_TAG
+
+          Android ARM64 binary extracted from the official APK.
+
+          Assets:
+          - naiveproxy-magisk.zip
+          - naive-arm64
+          - SHA256SUMS.txt"
