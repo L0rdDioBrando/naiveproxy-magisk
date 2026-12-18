@@ -98,5 +98,4 @@ jobs:
             dist/* \
             --title "NaiveProxy Magisk $RELEASE_TAG" \
             --notes "NaiveProxy upstream: $UPSTREAM_TAG
-
-          Android ARM64 binary extracted from the official APK.
+          "
