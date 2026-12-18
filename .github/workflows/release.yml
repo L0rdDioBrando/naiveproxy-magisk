@@ -1,4 +1,4 @@
-name: Build and Release Magisk Module
+name: Release Magisk Module
 
 on:
   push:
@@ -98,10 +98,3 @@ jobs:
             dist/* \
             --title "NaiveProxy Magisk $RELEASE_TAG" \
             --notes "NaiveProxy upstream: $UPSTREAM_TAG
-
-          Android ARM64 binary extracted from the official APK.
-
-          Assets:
-          - naiveproxy-magisk.zip
-          - naive-arm64
-          - SHA256SUMS.txt"
