@@ -4,7 +4,7 @@ MODDIR=${0%/*}
 PID="$MODDIR/naive.pid"
 BIN="$MODDIR/bin/naive"
 CONFIG="$MODDIR/config/config.json"
-LOG="$MODDIR/logs/naive.log"
+LOG="$MODDIR/naive.log"
 
 if [ -f "$PID" ]; then
   OLD_PID=$(cat "$PID")
