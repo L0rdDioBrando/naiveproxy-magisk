@@ -1,0 +1,6 @@
+id=naiveproxy
+name=NaiveProxy
+version=1.0
+versionCode=1
+author=bopsi
+description=NaiveProxy plugin for Magisk

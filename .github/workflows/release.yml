@@ -1,0 +1,120 @@
+name: Build and Release Magisk Module
+
+on:
+  push:
+    tags:
+      - "v*"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip zip binutils
+
+      - name: Get latest NaiveProxy release
+        id: upstream
+        run: |
+          RELEASE=$(curl -fsSL \
+            https://api.github.com/repos/klzgrad/naiveproxy/releases/latest)
+
+          TAG=$(echo "$RELEASE" | jq -r '.tag_name')
+
+          URL=$(echo "$RELEASE" | jq -r '
+            .assets[]
+            | select(.name | endswith("-arm64-v8a.apk"))
+            | .browser_download_url
+          ' | head -n1)
+
+          DIGEST=$(echo "$RELEASE" | jq -r '
+            .assets[]
+            | select(.name | endswith("-arm64-v8a.apk"))
+            | .digest // empty
+          ' | head -n1)
+
+          if [ -z "$URL" ]; then
+            echo "Android ARM64 APK not found"
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Download NaiveProxy APK
+        run: |
+          curl -fL \
+            "${{ steps.upstream.outputs.url }}" \
+            -o naiveproxy.apk
+
+      - name: Verify APK
+        env:
+          EXPECTED: ${{ steps.upstream.outputs.digest }}
+        run: |
+          unzip -t naiveproxy.apk
+
+          if [ -n "$EXPECTED" ]; then
+            ACTUAL="sha256:$(sha256sum naiveproxy.apk | cut -d' ' -f1)"
+            test "$ACTUAL" = "$EXPECTED"
+          fi
+
+      - name: Extract Android ARM64 binary
+        run: |
+          mkdir -p module/bin
+
+          unzip -p naiveproxy.apk \
+            lib/arm64-v8a/libnaive.so \
+            > module/bin/naive
+
+          test -s module/bin/naive
+
+          chmod 755 module/bin/naive
+
+          file module/bin/naive
+
+          readelf -h module/bin/naive | grep AArch64
+
+      - name: Prepare release
+        run: |
+          mkdir -p dist
+
+          cd module
+          zip -r9 ../dist/naiveproxy-magisk.zip . \
+            -x "config/config.json"
+
+          cd ..
+
+          cp module/bin/naive dist/naive-arm64
+
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+        run: |
+          RELEASE_TAG="${GITHUB_REF_NAME}"
+
+          gh release create "$RELEASE_TAG" \
+            dist/* \
+            --title "NaiveProxy Magisk $RELEASE_TAG" \
+            --notes "NaiveProxy upstream: $UPSTREAM_TAG
+
+          Android ARM64 binary extracted from the official APK.
+
+          Assets:
+          - naiveproxy-magisk.zip
+          - naive-arm64
+          - SHA256SUMS.txt"
